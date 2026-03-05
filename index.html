@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🎓 AI Study Helper</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --indigo:#6366f1;--violet:#8b5cf6;--green:#10b981;--amber:#f59e0b;--red:#ef4444;--pink:#ec4899;--cyan:#06b6d4;--orange:#f97316;
+  --s900:#0f172a;--s800:#1e293b;--s700:#334155;--s600:#475569;--s500:#64748b;--s400:#94a3b8;--s300:#cbd5e1;--s200:#e2e8f0;--s100:#f1f5f9;--s50:#f8fafc;
+  --radius:14px;--shadow:0 2px 12px rgba(0,0,0,0.07);
+}
+body{font-family:'DM Sans',sans-serif;background:#eef2ff;min-height:100vh;color:var(--s800)}
+
+/* ── HEADER ── */
+.app-header{background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.app-header h1{font-family:'Sora',sans-serif;font-size:1.35rem;font-weight:800;color:#fff;letter-spacing:-.02em}
+.app-header p{color:rgba(255,255,255,.75);font-size:.8rem;margin-top:.15rem}
+.header-back{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;padding:.45rem .9rem;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;transition:background .15s;white-space:nowrap}
+.header-back:hover{background:rgba(255,255,255,.25)}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:calc(100vh - 60px)}
+.screen.active{display:block}
+
+/* ── CLASS DASHBOARD ── */
+.dashboard{
+  max-width:1200px;margin:0 auto;
+  padding:1.5rem 1.5rem 2rem;
+  min-height:calc(100vh - 62px);
+}
+
+/* Top summary bar */
+.dash-summary{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:.75rem;
+  margin-bottom:1.5rem;
+}
+.dash-sum-card{
+  background:#fff;border:1px solid var(--s200);
+  border-radius:12px;padding:.9rem 1rem;
+  display:flex;align-items:center;gap:.75rem;
+}
+.dash-sum-icon{
+  width:38px;height:38px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;flex-shrink:0;
+}
+.dash-sum-val{font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;line-height:1}
+.dash-sum-label{font-size:.7rem;color:var(--s400);margin-top:.15rem}
+
+/* Section header */
+.dash-section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:.9rem;
+}
+.dash-section-header h2{
+  font-family:'Sora',sans-serif;font-size:.9rem;font-weight:700;
+  color:var(--s500);text-transform:uppercase;letter-spacing:.06em;
+}
+
+/* Main dashboard grid — bento-box style */
+.dash-grid{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  grid-auto-rows:minmax(140px,auto);
+  gap:.85rem;
+}
+
+/* Class cards */
+.class-card{
+  background:#fff;border:1.5px solid var(--s200);
+  border-radius:var(--radius);
+  padding:1.15rem 1.15rem 1rem;
+  cursor:pointer;transition:all .2s;
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;
+  grid-column:span 3;
+}
+.class-card:hover{
+  border-color:var(--indigo);
+  transform:translateY(-3px);
+  box-shadow:0 10px 28px rgba(99,102,241,.16);
+}
+/* Featured (first) card spans wider */
+.class-card.featured{grid-column:span 4}
+
+.cc-accent{
+  position:absolute;top:0;left:0;right:0;
+  height:5px;border-radius:var(--radius) var(--radius) 0 0;
+}
+.cc-icon-wrap{
+  width:46px;height:46px;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;flex-shrink:0;margin-bottom:.65rem;
+}
+.cc-name{
+  font-family:'Sora',sans-serif;font-weight:700;
+  font-size:.95rem;color:var(--s900);
+  margin-bottom:.15rem;word-break:break-word;line-height:1.3;
+}
+.cc-code{font-size:.72rem;color:var(--s400);margin-bottom:auto;padding-bottom:.65rem}
+.cc-stats{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+.cc-stat{
+  background:var(--s50);border:1px solid var(--s100);
+  border-radius:6px;padding:.18rem .5rem;
+  font-size:.68rem;color:var(--s600);font-weight:600;
+}
+.cc-progress-bar{
+  width:100%;height:4px;background:var(--s100);
+  border-radius:99px;overflow:hidden;margin-top:.65rem;
+}
+.cc-progress-fill{height:100%;border-radius:99px;transition:width .6s ease}
+.cc-actions{
+  display:flex;gap:.35rem;margin-top:.6rem;
+  opacity:0;transition:opacity .15s;
+}
+.class-card:hover .cc-actions{opacity:1}
+.cc-del{
+  background:none;border:1px solid #fecaca;
+  color:#dc2626;border-radius:6px;
+  padding:.18rem .5rem;cursor:pointer;
+  font-size:.68rem;font-weight:600;
+}
+
+/* Add class card */
+.add-class-card{
+  background:transparent;
+  border:2px dashed var(--s300);
+  border-radius:var(--radius);
+  cursor:pointer;transition:all .2s;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:.5rem;
+  grid-column:span 3;
+  min-height:140px;
+}
+.add-class-card:hover{border-color:var(--indigo);background:#eef2ff}
+.add-class-card .add-icon{
+  width:40px;height:40px;border-radius:50%;
+  background:var(--s100);display:flex;
+  align-items:center;justify-content:center;
+  font-size:1.3rem;transition:background .2s;
+}
+.add-class-card:hover .add-icon{background:#dde4ff}
+.add-class-card p{font-size:.82rem;color:var(--s400);font-weight:600}
+
+/* Wide "overall stats" widget */
+.dash-widget{
+  background:#fff;border:1px solid var(--s200);
+  border-radius:var(--radius);padding:1.15rem;
+  grid-column:span 4;
+  display:flex;flex-direction:column;
+  justify-content:space-between;
+}
+.dash-widget h3{
+  font-family:'Sora',sans-serif;font-size:.82rem;
+  font-weight:700;color:var(--s500);
+  text-transform:uppercase;letter-spacing:.05em;
+  margin-bottom:.75rem;
+}
+
+/* Recent activity widget */
+.activity-row{
+  display:flex;align-items:center;gap:.65rem;
+  padding:.45rem 0;border-bottom:1px solid var(--s100);
+}
+.activity-row:last-child{border-bottom:none}
+.activity-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+.activity-text{font-size:.78rem;color:var(--s700);flex:1}
+.activity-score{font-size:.75rem;font-weight:700}
+
+/* Tip widget */
+.tip-widget{
+  background:linear-gradient(135deg,#4f46e5,#7c3aed);
+  border-radius:var(--radius);padding:1.15rem;
+  grid-column:span 4;color:#fff;
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+.tip-widget h3{font-family:'Sora',sans-serif;font-size:.8rem;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem}
+.tip-widget p{font-size:.88rem;line-height:1.55;flex:1}
+.tip-widget .tip-tag{
+  margin-top:.85rem;background:rgba(255,255,255,.18);
+  border-radius:99px;padding:.2rem .65rem;
+  font-size:.72rem;font-weight:600;display:inline-block;
+}
+
+/* Responsive breakpoints */
+@media(max-width:900px){
+  .dash-summary{grid-template-columns:repeat(2,1fr)}
+  .class-card,.class-card.featured,.add-class-card,.dash-widget,.tip-widget{grid-column:span 6}
+}
+@media(max-width:580px){
+  .dash-summary{grid-template-columns:repeat(2,1fr)}
+  .class-card,.class-card.featured,.add-class-card,.dash-widget,.tip-widget{grid-column:span 12}
+  .dash-grid{grid-auto-rows:auto}
+}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:1.75rem;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal h3{font-family:'Sora',sans-serif;font-weight:800;font-size:1.05rem;color:var(--s900);margin-bottom:1.1rem}
+.form-group{margin-bottom:.9rem}
+.form-group label{display:block;font-size:.8rem;font-weight:600;color:var(--s600);margin-bottom:.35rem}
+.form-group input,.form-group select{width:100%;padding:.65rem .85rem;border:1.5px solid var(--s200);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--s800);outline:none;transition:border .2s;background:#fff}
+.form-group input:focus,.form-group select:focus{border-color:var(--indigo)}
+.color-picker{display:flex;gap:.5rem;flex-wrap:wrap}
+.color-swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:transform .15s}
+.color-swatch.selected{border-color:var(--s800);transform:scale(1.15)}
+.modal-actions{display:flex;gap:.65rem;margin-top:1.25rem;justify-content:flex-end}
+
+/* ── CLASS VIEW ── */
+.class-view{max-width:680px;margin:0 auto;padding:0}
+.class-hero{padding:1.25rem 1.5rem 0}
+.class-hero-inner{background:#fff;border-radius:var(--radius);padding:1.1rem 1.25rem;border:1px solid var(--s200);margin-bottom:0}
+.class-hero-top{display:flex;align-items:center;gap:.85rem;margin-bottom:.75rem}
+.hero-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0}
+.hero-name{font-family:'Sora',sans-serif;font-weight:800;font-size:1.1rem;color:var(--s900)}
+.hero-code{font-size:.78rem;color:var(--s400)}
+.hero-stats{display:flex;gap:.6rem;flex-wrap:wrap}
+.hero-stat{background:var(--s50);border:1px solid var(--s200);border-radius:8px;padding:.3rem .7rem;font-size:.75rem;color:var(--s600);font-weight:600}
+.hero-stat strong{color:var(--s800)}
+
+/* CLASS TABS */
+.class-tabs{background:#fff;border-bottom:1px solid var(--s200);display:flex;overflow-x:auto;scrollbar-width:none;padding:0 1.5rem}
+.class-tabs::-webkit-scrollbar{display:none}
+.class-tabs button{flex-shrink:0;padding:.85rem .8rem;background:none;border:none;border-bottom:2.5px solid transparent;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:500;color:var(--s400);transition:all .15s;white-space:nowrap}
+.class-tabs button.active{color:var(--indigo);border-bottom-color:var(--indigo);font-weight:700}
+.class-tabs button:hover:not(.active){color:var(--s600);background:var(--s50)}
+.class-tab-content{display:none;padding:1.25rem 1.5rem}
+.class-tab-content.active{display:block}
+
+/* ── CARDS ── */
+.card{background:#fff;border:1px solid var(--s200);border-radius:var(--radius);padding:1.3rem;box-shadow:var(--shadow);margin-bottom:1rem}
+.card h2{font-family:'Sora',sans-serif;font-size:.95rem;font-weight:700;color:var(--s900);margin-bottom:.35rem}
+.card .sub{color:var(--s400);font-size:.82rem;margin-bottom:.9rem;line-height:1.5}
+
+/* BUTTONS */
+.btn-row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+button.btn{padding:.55rem 1.1rem;border:none;border-radius:9px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:.85rem;transition:all .2s}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--indigo);color:#fff}
+.btn-primary:hover:not(:disabled){background:#4f46e5;transform:translateY(-1px)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover:not(:disabled){background:#059669;transform:translateY(-1px)}
+.btn-outline{background:#fff;color:var(--s600);border:1px solid var(--s200)}
+.btn-outline:hover:not(:disabled){background:var(--s50)}
+.btn-amber{background:var(--amber);color:#fff}
+.btn-amber:hover:not(:disabled){background:#d97706;transform:translateY(-1px)}
+/* Study Guide */
+.sg-body{font-size:.9rem;line-height:1.7;color:var(--s700)}
+.sg-question{font-weight:700;color:var(--primary);margin:1rem 0 .25rem;padding:.5rem .75rem;background:#f5f3ff;border-left:3px solid var(--primary);border-radius:0 6px 6px 0}
+.sg-answer{padding:.4rem .75rem .4rem 1.25rem;color:var(--s600);border-left:3px solid #d1fae5;margin-bottom:.5rem;background:#f0fdf4;border-radius:0 6px 6px 0}
+.sg-heading{font-weight:700;font-size:.95rem;margin:1.2rem 0 .4rem;color:var(--s800)}
+.sg-line{padding:.1rem 0;color:var(--s600)}
+.btn-sm{padding:.35rem .75rem;font-size:.78rem}
+
+/* BANNERS */
+.banner{border-radius:10px;padding:.8rem 1rem;font-size:.85rem;margin-top:.75rem}
+.banner-blue{background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8}
+.banner-green{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+.banner-red{background:#fef2f2;border:1px solid #fecaca;color:#dc2626}
+.banner-orange{background:#fff7ed;border:1px solid #fed7aa;color:#c2410c}
+.banner-yellow{background:#fefce8;border:1px solid #fef08a;color:#854d0e}
+.banner-violet{background:#f5f3ff;border:1px solid #ddd6fe;color:#5b21b6}
+
+/* MODE TOGGLE */
+.mode-toggle{display:flex;gap:.45rem;margin-bottom:.9rem}
+.mode-btn{flex:1;padding:.5rem .65rem;border:1.5px solid var(--s200);border-radius:8px;background:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;color:var(--s500);transition:all .15s;text-align:center}
+.mode-btn.active{border-color:var(--indigo);background:#eef2ff;color:var(--indigo)}
+
+/* TEXTAREA */
+textarea{width:100%;height:190px;padding:.8rem;border:1.5px solid var(--s200);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.88rem;line-height:1.6;color:var(--s800);resize:vertical;background:var(--s50);transition:border .2s;outline:none}
+textarea:focus{border-color:var(--indigo);background:#fff}
+
+/* DROP ZONE */
+.drop-zone{border:2px dashed var(--s300);border-radius:12px;padding:1.75rem 1rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--s50);position:relative}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--indigo);background:#eef2ff}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{font-size:2rem;margin-bottom:.5rem}
+.dz-title{font-family:'Sora',sans-serif;font-weight:700;font-size:.9rem;color:var(--s700);margin-bottom:.25rem}
+.dz-sub{font-size:.77rem;color:var(--s400)}
+.dz-types{margin-top:.65rem;display:flex;gap:.35rem;justify-content:center;flex-wrap:wrap}
+.type-pill{background:#fff;border:1px solid var(--s200);border-radius:99px;padding:.15rem .55rem;font-size:.68rem;color:var(--s500);font-weight:600}
+
+/* FILE ITEMS */
+.file-preview{margin-top:.85rem}
+.file-item{display:flex;align-items:center;gap:.7rem;background:#fff;border:1px solid var(--s200);border-radius:10px;padding:.65rem .9rem;margin-bottom:.45rem}
+.file-thumb{width:44px;height:44px;border-radius:6px;object-fit:cover;border:1px solid var(--s200);flex-shrink:0}
+.file-thumb-pdf{width:44px;height:44px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.file-info{flex:1;min-width:0}
+.file-name{font-weight:600;font-size:.82rem;color:var(--s800);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-size{font-size:.72rem;color:var(--s400)}
+.file-status{font-size:.72rem;margin-top:.15rem}
+.file-status.ready{color:var(--green)}
+.file-status.processing{color:var(--amber)}
+.file-status.error{color:var(--red)}
+.file-remove{background:none;border:none;cursor:pointer;color:var(--s400);font-size:1rem;padding:.15rem;border-radius:4px;transition:color .15s}
+.file-remove:hover{color:var(--red)}
+
+/* SYLLABUS BADGE */
+.syllabus-badge{display:inline-flex;align-items:center;gap:.4rem;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:.35rem .75rem;font-size:.78rem;color:#5b21b6;font-weight:600;margin-top:.5rem}
+
+/* EXTRACTED PREVIEW */
+.extracted-box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:.8rem 1rem;margin-top:.65rem}
+.ex-label{font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:#16a34a;font-weight:700;margin-bottom:.35rem}
+.ex-text{font-size:.8rem;color:var(--s700);line-height:1.5;max-height:72px;overflow:hidden;position:relative}
+.ex-text::after{content:'';position:absolute;bottom:0;left:0;right:0;height:22px;background:linear-gradient(transparent,#f0fdf4)}
+
+/* SPINNER */
+.spinner-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 0;gap:.9rem}
+.spinner{width:40px;height:40px;border:4px solid var(--s200);border-top-color:var(--indigo);border-radius:50%;animation:spin .75s linear infinite}
+.spinner-msg{color:var(--s400);font-size:.875rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* FLASHCARD */
+.fc-meta{text-align:center;color:var(--s400);font-size:.82rem;margin-bottom:.65rem}
+.fc-scene{width:100%;max-width:460px;height:210px;margin:0 auto;perspective:1000px;cursor:pointer;user-select:none}
+.fc-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s ease}
+.fc-inner.flipped{transform:rotateY(180deg)}
+.fc-face{position:absolute;width:100%;height:100%;backface-visibility:hidden;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.4rem;text-align:center;color:#fff}
+.fc-front{background:linear-gradient(135deg,var(--indigo),var(--violet));box-shadow:0 8px 28px rgba(99,102,241,.3)}
+.fc-back{background:linear-gradient(135deg,var(--green),#0d9488);transform:rotateY(180deg);box-shadow:0 8px 28px rgba(16,185,129,.3)}
+.fc-label{font-size:.68rem;text-transform:uppercase;letter-spacing:2px;opacity:.8;margin-bottom:.65rem}
+.fc-text{font-family:'Sora',sans-serif;font-size:.95rem;font-weight:600;line-height:1.5}
+.fc-hint{margin-top:.9rem;font-size:.7rem;opacity:.7}
+.fc-back-text{font-size:.88rem;line-height:1.6;font-weight:400}
+.fc-status{text-align:center;color:var(--s400);font-size:.75rem;margin-top:.65rem}
+.fc-nav{display:flex;justify-content:center;gap:.65rem;margin-top:1.1rem}
+.fc-topic{font-size:.7rem;background:rgba(255,255,255,.2);border-radius:99px;padding:.15rem .55rem;margin-bottom:.5rem}
+
+/* QUIZ */
+.quiz-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem}
+.quiz-meta span{font-size:.85rem;color:var(--s400)}
+.quiz-score-display{color:var(--indigo);font-weight:700;font-size:.9rem}
+.progress-bar{width:100%;height:6px;background:var(--s200);border-radius:99px;margin-bottom:1.1rem;overflow:hidden}
+.progress-fill{height:100%;background:var(--indigo);border-radius:99px;transition:width .3s ease}
+.quiz-q{font-family:'Sora',sans-serif;font-size:.95rem;font-weight:600;color:var(--s900);line-height:1.55;margin-bottom:1rem}
+.option-btn{display:block;width:100%;padding:.75rem 1rem;background:#fff;border:1px solid var(--s200);border-radius:9px;cursor:pointer;text-align:left;font-family:'DM Sans',sans-serif;font-size:.85rem;color:var(--s700);transition:all .18s;margin-bottom:.5rem}
+.option-btn:hover{background:var(--s50);border-color:var(--s300)}
+.option-btn.correct{background:#dcfce7;border:1.5px solid #16a34a;color:#166534;font-weight:600}
+.option-btn.wrong{background:#fef2f2;border:1.5px solid #dc2626;color:#991b1b}
+.option-btn:disabled{cursor:default}
+.letter{font-weight:700;margin-right:.45rem}
+
+/* RESULT */
+.result-wrap{text-align:center;padding:1.5rem 0}
+.result-emoji{font-size:3.25rem;margin-bottom:.4rem}
+.result-title{font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--s900);margin-bottom:.25rem}
+.result-sub{color:var(--s500);margin-bottom:1.4rem;font-size:.9rem}
+.result-bar-wrap{width:100%;height:13px;background:var(--s200);border-radius:99px;overflow:hidden;margin-bottom:1.4rem}
+.result-bar{height:100%;border-radius:99px;transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+
+/* PROGRESS */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;margin-bottom:1.1rem}
+.stat-card{background:#fff;border:1px solid var(--s200);border-radius:12px;padding:.9rem;text-align:center}
+.stat-icon{font-size:1.5rem;margin-bottom:.2rem}
+.stat-value{font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800}
+.stat-label{font-size:.68rem;color:var(--s400);margin-top:.1rem}
+.history-row{display:flex;align-items:center;gap:.65rem;margin-bottom:.5rem}
+.history-label{font-size:.75rem;color:var(--s400);width:48px}
+.history-bar-wrap{flex:1;height:8px;background:var(--s100);border-radius:99px;overflow:hidden}
+.history-bar{height:100%;border-radius:99px}
+.history-pct{font-size:.78rem;font-weight:700;width:38px;text-align:right}
+.weak-row{display:flex;align-items:center;gap:.65rem;margin-bottom:.45rem}
+.weak-topic{flex:1;font-size:.85rem;color:var(--s700)}
+.weak-badge{background:#fef2f2;color:var(--red);padding:.18rem .55rem;border-radius:99px;font-size:.68rem;font-weight:700}
+.topics-list{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.topic-chip{background:var(--s100);border:1px solid var(--s200);border-radius:99px;padding:.25rem .7rem;font-size:.75rem;color:var(--s600);font-weight:500}
+.topic-chip.weak{background:#fef2f2;border-color:#fecaca;color:#dc2626}
+
+/* EMPTY */
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--s400)}
+.empty-icon{font-size:2.75rem;margin-bottom:.9rem}
+.empty p{font-size:.9rem;line-height:1.6}
+.empty strong{color:var(--s600)}
+
+/* ERROR BANNER */
+#error-banner{margin-bottom:1rem}
+
+/* RESPONSIVE */
+@media(max-width:480px){
+  .stat-value{font-size:1.15rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- HEADER -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="app-header">
+  <div>
+    <h1 id="header-title">🎓 AI Study Helper</h1>
+    <p id="header-sub">Manage all your classes in one place</p>
+  </div>
+  <button class="header-back" id="back-btn" style="display:none" onclick="goToDashboard()">← All Classes</button>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SCREEN: DASHBOARD -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="screen active" id="screen-dashboard">
+  <div class="dashboard">
+
+    <!-- Summary bar -->
+    <div class="dash-summary" id="dash-summary">
+      <div class="dash-sum-card">
+        <div class="dash-sum-icon" style="background:#eef2ff">📚</div>
+        <div><div class="dash-sum-val" id="sum-classes">0</div><div class="dash-sum-label">Classes</div></div>
+      </div>
+      <div class="dash-sum-card">
+        <div class="dash-sum-icon" style="background:#f0fdf4">🃏</div>
+        <div><div class="dash-sum-val" id="sum-cards">0</div><div class="dash-sum-label">Flashcards</div></div>
+      </div>
+      <div class="dash-sum-card">
+        <div class="dash-sum-icon" style="background:#fefce8">📝</div>
+        <div><div class="dash-sum-val" id="sum-quizzes">0</div><div class="dash-sum-label">Quizzes Taken</div></div>
+      </div>
+      <div class="dash-sum-card">
+        <div class="dash-sum-icon" style="background:#fff7ed">🎯</div>
+        <div><div class="dash-sum-val" id="sum-avg">—</div><div class="dash-sum-label">Avg Score</div></div>
+      </div>
+    </div>
+
+    <!-- Bento grid -->
+    <div class="dash-grid" id="class-grid">
+      <!-- filled by JS -->
+    </div>
+
+    <div id="dash-error" class="banner banner-red" style="display:none;margin-top:1rem"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SCREEN: CLASS VIEW -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="screen" id="screen-class">
+  <div class="class-view">
+
+    <!-- Hero -->
+    <div class="class-hero">
+      <div class="class-hero-inner">
+        <div class="class-hero-top">
+          <div class="hero-icon" id="hero-icon"></div>
+          <div>
+            <div class="hero-name" id="hero-name"></div>
+            <div class="hero-code" id="hero-code"></div>
+          </div>
+        </div>
+        <div class="hero-stats" id="hero-stats"></div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="class-tabs" id="class-tabs">
+      <button class="active" onclick="switchClassTab(0)">📥 Notes</button>
+      <button onclick="switchClassTab(1)">🃏 Flashcards</button>
+      <button onclick="switchClassTab(2)">🧠 Quiz</button>
+      <button onclick="switchClassTab(3)">📝 Study Guide</button>
+      <button onclick="switchClassTab(4)">📊 Progress</button>
+    </div>
+
+    <!-- Error / Spinner -->
+    <div style="padding:0 1.5rem">
+      <div id="error-banner" class="banner banner-red" style="display:none"></div>
+      <div id="spinner" class="spinner-wrap" style="display:none">
+        <div class="spinner"></div>
+        <div class="spinner-msg" id="spinner-msg">Working on it…</div>
+      </div>
+    </div>
+
+    <!-- TAB 0: NOTES -->
+    <div class="class-tab-content active" id="ctab-0">
+
+      <div class="card">
+        <h2>📥 Add Study Material</h2>
+        <p class="sub">Upload notes, photos of handwritten pages, or textbook images. Optionally upload your syllabus to help Claude organize topics.</p>
+
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="mode-text-btn" onclick="setMode('text')">✏️ Paste Text</button>
+          <button class="mode-btn" id="mode-upload-btn" onclick="setMode('upload')">📷 Upload Files</button>
+        </div>
+
+        <div id="text-input-section">
+          <textarea id="notes-input" placeholder="Paste lecture notes, textbook content, or any study material here…"></textarea>
+        </div>
+
+        <div id="upload-input-section" style="display:none">
+          <div class="drop-zone" id="drop-zone"
+            ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event,'notes')">
+            <input type="file" id="file-input" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" onchange="handleFileSelect(event,'notes')"/>
+            <div class="dz-icon">📂</div>
+            <div class="dz-title">Drop notes/images here or click to browse</div>
+            <div class="dz-sub">Claude reads and extracts all text automatically</div>
+            <div class="dz-types">
+              <span class="type-pill">JPG</span><span class="type-pill">PNG</span>
+              <span class="type-pill">WEBP</span><span class="type-pill">GIF</span><span class="type-pill">PDF</span>
+            </div>
+          </div>
+          <div id="file-preview" class="file-preview"></div>
+          <div id="extracted-preview"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 Syllabus <span style="font-weight:400;color:var(--s400);font-size:.82rem;">(optional but recommended)</span></h2>
+        <p class="sub">Upload your course syllabus and Claude will use it to align flashcards and quiz questions to your actual course topics and schedule.</p>
+        <div id="syllabus-area">
+          <div class="drop-zone" style="padding:1.1rem"
+            ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event,'syllabus')">
+            <input type="file" id="syllabus-input" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.txt" onchange="handleFileSelect(event,'syllabus')"/>
+            <div class="dz-icon" style="font-size:1.5rem">📑</div>
+            <div class="dz-title" style="font-size:.85rem">Drop syllabus here or click to browse</div>
+            <div class="dz-sub">PDF, image, or .txt file</div>
+          </div>
+          <div style="text-align:center;margin:.5rem 0;font-size:.75rem;color:var(--s400)">— or —</div>
+          <textarea id="syllabus-paste" placeholder="Paste syllabus text here instead…" style="height:110px;font-size:.82rem" oninput="handleSyllabusPaste()"></textarea>
+          <div id="syllabus-status"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚡ Generate Study Tools</h2>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="generate('flashcards')" id="btn-fc">🃏 Flashcards</button>
+          <button class="btn btn-green" onclick="generate('quiz')" id="btn-quiz">🧠 Quiz</button>
+          <button class="btn btn-amber" onclick="generate('studyguide')" id="btn-sg">📝 Answer Study Guide</button>
+          <button class="btn btn-outline" onclick="clearNotes()">🗑️ Clear</button>
+        </div>
+        <div class="banner banner-blue" style="margin-top:.75rem;font-size:.8rem">💡 <strong>Answer Study Guide:</strong> upload a study guide with questions — Claude will answer every question using only your uploaded material, then display a completed guide you can download.</div>
+        <div id="word-count-banner" class="banner banner-blue" style="display:none;margin-top:.75rem"></div>
+        <details style="margin-top:.75rem">
+          <summary style="cursor:pointer;font-size:.78rem;color:var(--s400);user-select:none">🔧 Connection test</summary>
+          <div style="margin-top:.5rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-outline" style="font-size:.78rem;padding:.3rem .75rem" onclick="testApiConnection()">Run API test</button>
+            <div id="api-test-result" style="font-size:.78rem;color:var(--s600)"></div>
+          </div>
+        </details>
+      </div>
+
+    </div>
+
+    <!-- TAB 1: FLASHCARDS -->
+    <div class="class-tab-content" id="ctab-1">
+      <div id="fc-container">
+        <div class="empty"><div class="empty-icon">🃏</div><p>No flashcards yet.<br/>Go to <strong>📥 Notes</strong> and click <strong>Flashcards</strong>.</p></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: QUIZ -->
+    <div class="class-tab-content" id="ctab-2">
+      <div id="quiz-container">
+        <div class="empty"><div class="empty-icon">🧠</div><p>No quiz yet.<br/>Go to <strong>📥 Notes</strong> and click <strong>Quiz</strong>.</p></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: STUDY GUIDE -->
+    <div class="class-tab-content" id="ctab-3">
+      <div id="sg-container">
+        <div class="empty"><div class="empty-icon">📝</div><p>No study guide yet.<br/>Upload a study guide with questions, then click <strong>Answer Study Guide</strong>.</p></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: PROGRESS -->
+    <div class="class-tab-content" id="ctab-4">
+      <div id="progress-container"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- MODAL: Add / Edit Class -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3>✏️ Add New Class</h3>
+    <div class="form-group">
+      <label>Class Name *</label>
+      <input type="text" id="modal-name" placeholder="e.g. Introduction to Biology"/>
+    </div>
+    <div class="form-group">
+      <label>Course Code (optional)</label>
+      <input type="text" id="modal-code" placeholder="e.g. BIO 101"/>
+    </div>
+    <div class="form-group">
+      <label>Icon</label>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <span class="icon-opt selected" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid var(--indigo)" onclick="selectIcon(this)">📚</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">🔬</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">🧮</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">📐</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">🖋️</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">🌍</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">💻</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">🎨</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">🎵</span>
+        <span class="icon-opt" style="font-size:1.4rem;cursor:pointer;padding:.2rem;border-radius:6px;border:2px solid transparent" onclick="selectIcon(this)">⚖️</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Color</label>
+      <div class="color-picker" id="color-picker">
+        <div class="color-swatch selected" style="background:#6366f1" data-color="#6366f1" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#10b981" data-color="#10b981" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#f59e0b" data-color="#f59e0b" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#ef4444" data-color="#ef4444" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#ec4899" data-color="#ec4899" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#06b6d4" data-color="#06b6d4" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#f97316" data-color="#f97316" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#8b5cf6" data-color="#8b5cf6" onclick="selectColor(this)"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveClass()">Create Class</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// STORAGE HELPERS  (localStorage, keyed per class)
+// ══════════════════════════════════════════════════════
+const LS_CLASSES = 'sh_classes_v2';
+
+function loadClasses() {
+  try { return JSON.parse(localStorage.getItem(LS_CLASSES)) || []; }
+  catch { return []; }
+}
+function saveClasses(list) {
+  localStorage.setItem(LS_CLASSES, JSON.stringify(list));
+}
+function loadClassData(id) {
+  try { return JSON.parse(localStorage.getItem('sh_data_' + id)) || {}; }
+  catch { return {}; }
+}
+function saveClassData(id, data) {
+  localStorage.setItem('sh_data_' + id, JSON.stringify(data));
+}
+
+// ══════════════════════════════════════════════════════
+// GLOBAL STATE
+// ══════════════════════════════════════════════════════
+let classes = loadClasses();
+let activeClassId = null;
+let currentMode = 'text';
+let uploadedFiles = [];
+let syllabusFile = null;
+let combinedExtractedText = '';
+let syllabusText = '';
+
+// Per-class runtime state (not persisted mid-session for flashcards/quiz)
+let flashcards = [];
+let quizItems = [];
+let currentFC = 0;
+let fcFlipped = false;
+let quizState = { current: 0, score: 0, wrong: [], answered: false };
+
+function getActiveClass() { return classes.find(c => c.id === activeClassId); }
+function getActiveData() { return loadClassData(activeClassId); }
+function saveActiveData(data) { saveClassData(activeClassId, data); }
+
+// ══════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════
+function renderDashboard() {
+  const grid = document.getElementById('class-grid');
+
+  // Compute global summary stats
+  let totalCards = 0, totalQuizzes = 0, totalPct = 0, pctCount = 0;
+  classes.forEach(cls => {
+    const d = loadClassData(cls.id);
+    totalCards += (d.flashcards || []).length;
+    const scores = d.scores || [];
+    totalQuizzes += scores.length;
+    scores.forEach(s => { totalPct += s.pct; pctCount++; });
+  });
+  document.getElementById('sum-classes').textContent = classes.length;
+  document.getElementById('sum-cards').textContent = totalCards;
+  document.getElementById('sum-quizzes').textContent = totalQuizzes;
+  document.getElementById('sum-avg').textContent = pctCount ? Math.round(totalPct / pctCount) + '%' : '—';
+
+  // Collect recent quiz scores across all classes for the activity widget
+  let allScores = [];
+  classes.forEach(cls => {
+    const d = loadClassData(cls.id);
+    (d.scores || []).forEach(s => allScores.push({ cls, s }));
+  });
+  allScores = allScores.slice(-4).reverse();
+
+  // Study tip rotation
+  const tips = [
+    "Space your study sessions — reviewing material across multiple days dramatically improves long-term retention.",
+    "Upload your syllabus so Claude can align flashcards and quiz questions to your actual course topics.",
+    "After each quiz, focus extra time on the topics flagged as weak — they show up in your Progress tab.",
+    "Mix up the order of flashcards using the Shuffle button to strengthen recall from different angles.",
+    "Try generating a quiz before studying — it primes your brain to notice key information in your notes."
+  ];
+  const tip = tips[Math.floor(Date.now() / 86400000) % tips.length];
+
+  // Build grid HTML
+  let html = '';
+
+  // Class cards — first card gets 'featured' span
+  classes.forEach((cls, i) => {
+    const data = loadClassData(cls.id);
+    const fcCount = (data.flashcards || []).length;
+    const scores = data.scores || [];
+    const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b.pct, 0) / scores.length) : null;
+    const barPct = avg !== null ? avg : 0;
+    const barColor = avg >= 80 ? '#10b981' : avg >= 50 ? '#f59e0b' : avg !== null ? '#ef4444' : '#e2e8f0';
+    const featured = i === 0 ? ' featured' : '';
+
+    html += `<div class="class-card${featured}" onclick="openClass('${cls.id}')">
+      <div class="cc-accent" style="background:${cls.color}"></div>
+      <div class="cc-icon-wrap" style="background:${cls.color}22">${cls.icon}</div>
+      <div class="cc-name">${escHtml(cls.name)}</div>
+      <div class="cc-code">${escHtml(cls.code || '\u00a0')}</div>
+      <div class="cc-stats">
+        <span class="cc-stat">🃏 ${fcCount}</span>
+        <span class="cc-stat">📝 ${scores.length}</span>
+        ${avg !== null ? `<span class="cc-stat">🎯 ${avg}%</span>` : ''}
+        ${data.syllabusText ? '<span class="cc-stat">📑</span>' : ''}
+      </div>
+      <div class="cc-progress-bar">
+        <div class="cc-progress-fill" style="width:${barPct}%;background:${barColor}"></div>
+      </div>
+      <div class="cc-actions">
+        <button class="btn btn-sm cc-del" onclick="deleteClass(event,'${cls.id}')">🗑️ Delete</button>
+      </div>
+    </div>`;
+  });
+
+  // Recent activity widget (only if there are scores)
+  if (allScores.length) {
+    html += `<div class="dash-widget">
+      <h3>⚡ Recent Activity</h3>
+      <div>
+        ${allScores.map(({ cls, s }) => {
+          const col = s.pct >= 80 ? '#10b981' : s.pct >= 50 ? '#f59e0b' : '#ef4444';
+          return `<div class="activity-row">
+            <div class="activity-dot" style="background:${col}"></div>
+            <div class="activity-text">${escHtml(cls.name)}</div>
+            <div class="activity-score" style="color:${col}">${s.pct}%</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  // Study tip widget
+  html += `<div class="tip-widget">
+    <h3>💡 Study Tip</h3>
+    <p>${tip}</p>
+    <span class="tip-tag">AI-powered studying</span>
+  </div>`;
+
+  // Add class card
+  html += `<div class="add-class-card" onclick="openModal()">
+    <div class="add-icon">➕</div>
+    <p>Add New Class</p>
+  </div>`;
+
+  grid.innerHTML = html;
+}
+
+function deleteClass(e, id) {
+  e.stopPropagation();
+  if (!confirm('Delete this class and all its data? This cannot be undone.')) return;
+  classes = classes.filter(c => c.id !== id);
+  saveClasses(classes);
+  localStorage.removeItem('sh_data_' + id);
+  renderDashboard();
+}
+
+function goToDashboard() {
+  activeClassId = null;
+  flashcards = []; quizItems = []; uploadedFiles = []; syllabusFile = null;
+  combinedExtractedText = ''; syllabusText = '';
+  document.getElementById('screen-dashboard').classList.add('active');
+  document.getElementById('screen-class').classList.remove('active');
+  document.getElementById('back-btn').style.display = 'none';
+  document.getElementById('header-title').textContent = '🎓 AI Study Helper';
+  document.getElementById('header-sub').textContent = 'Manage all your classes in one place';
+  renderDashboard();
+}
+
+// ══════════════════════════════════════════════════════
+// CLASS VIEW
+// ══════════════════════════════════════════════════════
+function openClass(id) {
+  activeClassId = id;
+  const cls = getActiveClass();
+  if (!cls) return;
+  const data = getActiveData();
+
+  // Restore saved state
+  flashcards = data.flashcards || [];
+  quizItems = data.quizItems || [];
+  syllabusText = data.syllabusText || '';
+  uploadedFiles = [];
+  combinedExtractedText = '';
+  currentFC = 0; fcFlipped = false;
+  quizState = { current: 0, score: 0, wrong: [], answered: false };
+
+  // Header
+  document.getElementById('header-title').textContent = cls.icon + ' ' + cls.name;
+  document.getElementById('header-sub').textContent = cls.code || 'Study Session';
+  document.getElementById('back-btn').style.display = 'block';
+
+  // Hero
+  document.getElementById('hero-icon').textContent = cls.icon;
+  document.getElementById('hero-icon').style.background = cls.color + '22';
+  document.getElementById('hero-name').textContent = cls.name;
+  document.getElementById('hero-code').textContent = cls.code || '';
+  updateHeroStats();
+
+  // Screens
+  document.getElementById('screen-dashboard').classList.remove('active');
+  document.getElementById('screen-class').classList.add('active');
+
+  // Reset UI
+  setMode('text');
+  document.getElementById('notes-input').value = '';
+  document.getElementById('file-preview').innerHTML = '';
+  document.getElementById('extracted-preview').innerHTML = '';
+  document.getElementById('word-count-banner').style.display = 'none';
+  setError('');
+  renderSyllabusStatus();
+
+  switchClassTab(0);
+  renderFlashcards();
+  renderQuiz();
+  renderStudyGuide(data.studyGuide || '');
+  renderProgress();
+}
+
+function updateHeroStats() {
+  const data = getActiveData();
+  const fcCount = (data.flashcards || []).length;
+  const scores = data.scores || [];
+  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b.pct, 0) / scores.length) : null;
+  document.getElementById('hero-stats').innerHTML = `
+    <span class="hero-stat">🃏 <strong>${fcCount}</strong> flashcards</span>
+    <span class="hero-stat">📝 <strong>${scores.length}</strong> quizzes</span>
+    ${avg !== null ? `<span class="hero-stat">🎯 <strong>${avg}%</strong> avg</span>` : ''}
+    ${syllabusText ? `<span class="hero-stat">📑 Syllabus loaded</span>` : ''}
+  `;
+}
+
+function switchClassTab(i) {
+  document.querySelectorAll('.class-tab-content').forEach((el, j) => el.classList.toggle('active', i === j));
+  document.querySelectorAll('#class-tabs button').forEach((b, j) => b.classList.toggle('active', i === j));
+  if (i === 4) renderProgress();
+}
+
+// ══════════════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════════════
+let selectedIcon = '📚';
+let selectedColor = '#6366f1';
+
+function openModal() { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+function selectIcon(el) {
+  document.querySelectorAll('.icon-opt').forEach(e => e.style.borderColor = 'transparent');
+  el.style.borderColor = 'var(--indigo)';
+  selectedIcon = el.textContent;
+}
+function selectColor(el) {
+  document.querySelectorAll('.color-swatch').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedColor = el.dataset.color;
+}
+function saveClass() {
+  const name = document.getElementById('modal-name').value.trim();
+  if (!name) { alert('Please enter a class name.'); return; }
+  const cls = { id: 'cls_' + Date.now(), name, code: document.getElementById('modal-code').value.trim(), icon: selectedIcon, color: selectedColor };
+  classes.push(cls);
+  saveClasses(classes);
+  document.getElementById('modal-name').value = '';
+  document.getElementById('modal-code').value = '';
+  closeModal();
+  renderDashboard();
+}
+document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+// ══════════════════════════════════════════════════════
+// MODE / NOTES
+// ══════════════════════════════════════════════════════
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('mode-text-btn').classList.toggle('active', mode === 'text');
+  document.getElementById('mode-upload-btn').classList.toggle('active', mode === 'upload');
+  document.getElementById('text-input-section').style.display = mode === 'text' ? 'block' : 'none';
+  document.getElementById('upload-input-section').style.display = mode === 'upload' ? 'block' : 'none';
+  updateWordCount();
+}
+
+document.getElementById('notes-input').addEventListener('input', updateWordCount);
+
+function updateWordCount() {
+  const banner = document.getElementById('word-count-banner');
+  if (currentMode === 'text') {
+    const text = document.getElementById('notes-input').value.trim();
+    if (text) { banner.style.display = 'block'; banner.innerHTML = `✅ <strong>${text.split(/\s+/).length} words</strong> ready to study!`; }
+    else banner.style.display = 'none';
+  } else {
+    const ready = uploadedFiles.filter(f => f.extracted).length;
+    if (ready > 0) { banner.style.display = 'block'; banner.innerHTML = `✅ <strong>${ready} file${ready > 1 ? 's' : ''}</strong> extracted and ready!`; }
+    else banner.style.display = 'none';
+  }
+}
+
+function clearNotes() {
+  document.getElementById('notes-input').value = '';
+  uploadedFiles = []; combinedExtractedText = '';
+  document.getElementById('file-preview').innerHTML = '';
+  document.getElementById('extracted-preview').innerHTML = '';
+  document.getElementById('word-count-banner').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  setError('');
+}
+
+// ══════════════════════════════════════════════════════
+// FILE UPLOAD (notes + syllabus)
+// ══════════════════════════════════════════════════════
+function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function handleDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function handleDrop(e, type) {
+  e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+  processFiles(Array.from(e.dataTransfer.files), type);
+}
+function handleFileSelect(e, type) { processFiles(Array.from(e.target.files), type); e.target.value = ''; }
+
+async function processFiles(files, type) {
+  for (const file of files) {
+    const ok = file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/');
+    if (!ok) { setError(`"${file.name}" isn't a supported type. Use JPG, PNG, WEBP, GIF, or PDF.`); continue; }
+    setError('');
+    if (type === 'syllabus') { await processSyllabusFile(file); return; }
+    const id = Date.now() + Math.random();
+    const isPdf = file.type === 'application/pdf';
+    const entry = { id, file, base64: null, mediaType: file.type, name: file.name, size: file.size, extracted: null, error: null };
+    uploadedFiles.push(entry);
+    renderFilePreview();
+    try {
+      if (!isPdf) {
+        entry.base64 = await fileToBase64(file); // only needed for images (Vision API)
+        renderFilePreview();
+      }
+      await extractTextFromFile(entry);
+    } catch { entry.error = 'Failed to read file.'; renderFilePreview(); }
+  }
+}
+
+// ── PDF TEXT EXTRACTION (client-side via PDF.js) ──────────────────
+async function extractPdfText(file) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const pageText = content.items.map(item => item.str).join(' ');
+    fullText += `\n--- Page ${i} ---\n${pageText}`;
+  }
+  return fullText.trim();
+}
+
+async function processSyllabusFile(file) {
+  syllabusFile = { name: file.name, status: 'processing' };
+  renderSyllabusStatus();
+  try {
+    const isPdf   = file.type === 'application/pdf';
+    const isImage = file.type.startsWith('image/');
+    const isText  = file.type.startsWith('text/') || file.name.endsWith('.txt');
+
+    let extractedText = '';
+
+    if (isPdf) {
+      // Extract text directly in browser — no API call needed for text-based PDFs
+      extractedText = await extractPdfText(file);
+      if (!extractedText || extractedText.length < 20) {
+        throw new Error('This PDF appears to be a scanned image — no text could be extracted. Try taking a photo of the syllabus and uploading that instead, or paste the text below.');
+      }
+    } else if (isText) {
+      extractedText = await file.text();
+    } else if (isImage) {
+      // Images still go through Claude Vision API
+      const base64 = await fileToBase64(file);
+      const res = await fetch('/api/claude', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514', max_tokens: 2048,
+          messages: [{ role: 'user', content: [
+            { type: 'image', source: { type: 'base64', media_type: file.type, data: base64 } },
+            { type: 'text', text: 'Extract all text from this syllabus image. Return plain text only.' }
+          ]}]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      extractedText = data.content?.[0]?.text || '';
+    } else {
+      throw new Error('Unsupported file type. Use PDF, JPG, PNG, or paste text below.');
+    }
+
+    if (!extractedText) throw new Error('No text found in file. Try pasting your syllabus text below instead.');
+
+    syllabusText = extractedText;
+    syllabusFile.status = 'ready';
+    const d = getActiveData(); d.syllabusText = syllabusText; saveActiveData(d);
+    updateHeroStats();
+  } catch (err) {
+    syllabusFile.status = 'error';
+    syllabusFile.error = err.message || 'Unknown error. Try pasting your syllabus text instead.';
+  }
+  renderSyllabusStatus();
+}
+
+function renderSyllabusStatus() {
+  const el = document.getElementById('syllabus-status');
+  if (syllabusText) {
+    el.innerHTML = `<div class="syllabus-badge">📑 Syllabus loaded — Claude will align content to your course topics
+      <button onclick="clearSyllabus()" style="background:none;border:none;cursor:pointer;color:#7c3aed;font-size:.75rem;margin-left:.5rem">✕ Clear</button>
+    </div>`;
+    const dz = document.getElementById('syllabus-area').querySelector('.drop-zone');
+    if (dz) dz.style.display = 'none';
+  } else if (syllabusFile) {
+    const dz = document.getElementById('syllabus-area').querySelector('.drop-zone');
+    if (dz) dz.style.display = '';
+    if (syllabusFile.status === 'processing') el.innerHTML = `<div class="banner banner-yellow" style="margin-top:.5rem">🔍 Reading syllabus… this may take a moment for PDFs</div>`;
+    else if (syllabusFile.status === 'error') el.innerHTML = `<div class="banner banner-red" style="margin-top:.5rem">❌ ${syllabusFile.error}<br/><small>Try a different format, or paste the syllabus text in the box below.</small></div>`;
+  } else {
+    el.innerHTML = '';
+    const dz = document.getElementById('syllabus-area')?.querySelector('.drop-zone');
+    if (dz) dz.style.display = '';
+  }
+}
+
+function handleSyllabusPaste() {
+  const text = document.getElementById('syllabus-paste').value.trim();
+  if (text.length > 30) {
+    syllabusText = text;
+    syllabusFile = { name: 'pasted text', status: 'ready' };
+    const d = getActiveData(); d.syllabusText = syllabusText; saveActiveData(d);
+    updateHeroStats();
+    renderSyllabusStatus();
+  } else if (!text) {
+    syllabusText = '';
+    syllabusFile = null;
+    renderSyllabusStatus();
+  }
+}
+
+function clearSyllabus() {
+  syllabusText = ''; syllabusFile = null;
+  const d = getActiveData(); d.syllabusText = ''; saveActiveData(d);
+  const paste = document.getElementById('syllabus-paste');
+  if (paste) paste.value = '';
+  updateHeroStats();
+  renderSyllabusStatus();
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result.split(',')[1]);
+    r.onerror = () => reject(new Error('Read failed'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function extractTextFromFile(entry) {
+  updateFileStatus(entry.id, 'processing', '🔍 Extracting text…');
+  try {
+    const isPdf   = entry.mediaType === 'application/pdf';
+    const isImage = entry.mediaType.startsWith('image/');
+
+    let extractedText = '';
+
+    if (isPdf) {
+      // Extract text client-side — no API needed for text-based PDFs
+      extractedText = await extractPdfText(entry.file);
+      if (!extractedText || extractedText.length < 10) {
+        throw new Error('PDF appears to be a scanned image. Try photographing the pages and uploading as images instead.');
+      }
+    } else if (isImage) {
+      // Images go through Claude Vision
+      const res = await fetch('/api/claude', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514', max_tokens: 2048,
+          messages: [{ role: 'user', content: [
+            { type: 'image', source: { type: 'base64', media_type: entry.mediaType, data: entry.base64 } },
+            { type: 'text', text: 'Extract and transcribe ALL text from this image. Include headings, bullets, equations, labels. Return extracted text only, no commentary.' }
+          ]}]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(`${data.error.type}: ${data.error.message}`);
+      extractedText = data.content?.[0]?.text || '';
+    }
+
+    if (!extractedText) throw new Error('No text could be extracted from this file.');
+
+    entry.extracted = extractedText;
+    updateFileStatus(entry.id, 'ready', '✅ Text extracted');
+    rebuildCombinedText(); updateWordCount(); renderExtractedPreview();
+  } catch (err) {
+    entry.error = 'Extraction failed: ' + (err.message || 'Unknown error');
+    updateFileStatus(entry.id, 'error', '❌ ' + entry.error);
+  }
+}
+
+function rebuildCombinedText() {
+  combinedExtractedText = uploadedFiles.filter(f => f.extracted)
+    .map(f => `[Source: ${f.name}]\n${f.extracted}`).join('\n\n---\n\n');
+}
+
+function updateFileStatus(id, type, msg) {
+  const el = document.querySelector(`[data-file-id="${id}"] .file-status`);
+  if (el) { el.className = `file-status ${type}`; el.textContent = msg; }
+}
+function removeFile(id) {
+  uploadedFiles = uploadedFiles.filter(f => f.id !== id);
+  rebuildCombinedText(); renderFilePreview(); renderExtractedPreview(); updateWordCount();
+}
+function renderFilePreview() {
+  const c = document.getElementById('file-preview');
+  if (!uploadedFiles.length) { c.innerHTML = ''; return; }
+  c.innerHTML = uploadedFiles.map(f => {
+    const sz = f.size < 1048576 ? `${Math.round(f.size/1024)} KB` : `${(f.size/1048576).toFixed(1)} MB`;
+    const thumb = (f.mediaType.startsWith('image/') && f.base64)
+      ? `<img class="file-thumb" src="data:${f.mediaType};base64,${f.base64}" alt="${escHtml(f.name)}"/>`
+      : `<div class="file-thumb-pdf">📄</div>`;
+    const sm = f.error ? `❌ ${f.error}` : (f.extracted ? '✅ Extracted' : '🔍 Extracting…');
+    const sc = f.error ? 'error' : (f.extracted ? 'ready' : 'processing');
+    return `<div class="file-item" data-file-id="${f.id}">${thumb}
+      <div class="file-info"><div class="file-name">${escHtml(f.name)}</div><div class="file-size">${sz}</div><div class="file-status ${sc}">${sm}</div></div>
+      <button class="file-remove" onclick="removeFile(${f.id})" title="Remove">✕</button></div>`;
+  }).join('');
+}
+function renderExtractedPreview() {
+  const c = document.getElementById('extracted-preview');
+  if (!combinedExtractedText) { c.innerHTML = ''; return; }
+  c.innerHTML = `<div class="extracted-box"><div class="ex-label">📝 Extracted Text Preview</div><div class="ex-text">${escHtml(combinedExtractedText.substring(0, 300))}…</div></div>`;
+}
+
+// ══════════════════════════════════════════════════════
+// API CONNECTION TEST
+// ══════════════════════════════════════════════════════
+async function testApiConnection() {
+  const el = document.getElementById('api-test-result');
+  el.textContent = '⏳ Testing…';
+  try {
+    const res = await fetch('/api/claude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 20,
+        messages: [{ role: 'user', content: 'Reply with just the word: CONNECTED' }]
+      })
+    });
+    const rawText = await res.text();
+    let data;
+    try { data = JSON.parse(rawText); } catch { 
+      el.textContent = '❌ Non-JSON response (HTTP ' + res.status + '): ' + rawText.substring(0, 120);
+      return;
+    }
+    if (data.error) {
+      el.textContent = '❌ API error [' + data.error.type + ']: ' + data.error.message;
+    } else if (data.content?.[0]?.text) {
+      el.textContent = '✅ Connected! API replied: "' + data.content[0].text.trim() + '"';
+    } else {
+      el.textContent = '⚠️ Unexpected response: ' + rawText.substring(0, 150);
+    }
+  } catch (err) {
+    el.textContent = '❌ Network/CORS error: ' + err.message;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// CLAUDE API
+// ══════════════════════════════════════════════════════
+async function callClaude(system, user) {
+  let res, data;
+  try {
+    res = await fetch('/api/claude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 4096, system, messages: [{ role: 'user', content: user }] })
+    });
+  } catch (networkErr) {
+    throw new Error('Cannot reach the API. Please check your internet connection and try again. Details: ' + networkErr.message);
+  }
+
+  const rawText = await res.text();
+
+  try {
+    data = JSON.parse(rawText);
+  } catch {
+    throw new Error('API returned non-JSON response (HTTP ' + res.status + '): ' + rawText.substring(0, 200));
+  }
+
+  if (data.error) {
+    throw new Error('API error [' + (data.error.type || res.status) + ']: ' + data.error.message);
+  }
+
+  if (!data.content?.length) {
+    throw new Error('API returned empty content. Full response: ' + rawText.substring(0, 300));
+  }
+
+  return data.content[0]?.text || '';
+}
+
+function parseJSON(text) {
+  const c = text.replace(/```json|```/g, '').trim();
+  try { return JSON.parse(c); } catch {}
+  const m = c.match(/\[[\s\S]*\]/);
+  if (m) return JSON.parse(m[0]);
+  throw new Error('Could not parse JSON');
+}
+
+// ══════════════════════════════════════════════════════
+// GENERATE
+// ══════════════════════════════════════════════════════
+async function generate(type) {
+  setError('');
+  let notesText = '';
+
+  // Auto-detect: use whichever source has content
+  const pastedText = document.getElementById('notes-input').value.trim();
+  const hasFiles = combinedExtractedText.length > 0;
+  const pendingFiles = uploadedFiles.some(f => !f.extracted && !f.error);
+
+  if (pendingFiles) { setError('Please wait for all files to finish extracting.'); return; }
+
+  if (hasFiles && pastedText) {
+    notesText = pastedText + '\n\n---\n\n' + combinedExtractedText;
+  } else if (hasFiles) {
+    notesText = combinedExtractedText;
+  } else if (pastedText) {
+    notesText = pastedText;
+  } else {
+    setError('Please add some study material first — paste notes or upload files above.'); return;
+  }
+
+  const cls = getActiveClass();
+  const syllabusContext = syllabusText
+    ? `\n\nCOURSE SYLLABUS:\n${syllabusText.substring(0, 2000)}`
+    : '';
+
+  const spinMsgs = { flashcards: '✨ Generating flashcards…', quiz: '🧠 Creating quiz questions…', studyguide: '📝 Answering study guide questions…' };
+  setLoading(true, spinMsgs[type] || 'Working…');
+  document.getElementById('btn-fc').disabled = true;
+  document.getElementById('btn-quiz').disabled = true;
+  document.getElementById('btn-sg').disabled = true;
+
+  try {
+    if (type === 'flashcards') {
+      const raw = await callClaude(
+        `You create study flashcards for a student. Return ONLY a JSON array, no markdown, no explanation.
+         Each item: {"front":"question or term","back":"answer or definition","topic":"short topic label"}.
+         Create 8-12 flashcards covering key facts, terms, and concepts.
+         If a syllabus is provided, align topics to the syllabus structure.${syllabusContext}`,
+        `Create flashcards from these notes for class: ${cls.name}\n\n${notesText}`
+      );
+      flashcards = parseJSON(raw);
+      currentFC = 0; fcFlipped = false;
+      const d = getActiveData(); d.flashcards = flashcards; saveActiveData(d);
+      renderFlashcards(); updateHeroStats(); switchClassTab(1);
+
+    } else if (type === 'quiz') {
+      const raw = await callClaude(
+        `You create multiple-choice quiz questions. Return ONLY a JSON array, no markdown, no explanation.
+         Each item: {"question":"...","options":["A","B","C","D"],"answer":0,"topic":"short topic label"}.
+         "answer" is the 0-based index of the correct option.
+         Create 6-10 questions. Vary difficulty. Cover all key topics.
+         If a syllabus is provided, align questions to syllabus topics.${syllabusContext}`,
+        `Create a quiz from these notes for class: ${cls.name}\n\n${notesText}`
+      );
+      quizItems = parseJSON(raw);
+      const d = getActiveData(); d.quizItems = quizItems; saveActiveData(d);
+      quizState = { current: 0, score: 0, wrong: [], answered: false };
+      renderQuiz(); switchClassTab(2);
+
+    } else if (type === 'studyguide') {
+      const answered = await callClaude(
+        `You are a study assistant. The student has uploaded study material and a study guide with questions.
+         Your job: answer EVERY question in the study guide using ONLY the information from the provided study material.
+         Rules:
+         - Answer each question clearly and completely based solely on the uploaded material.
+         - Keep the original study guide structure and question order intact.
+         - If a question cannot be answered from the material, write "[Not covered in uploaded material]".
+         - Format your response as a clean, readable completed study guide with each question followed by its answer.
+         - Use clear headings and spacing. Do not add extra commentary outside the Q&A structure.${syllabusContext}`,
+        `CLASS: ${cls.name}\n\nSTUDY MATERIAL:\n${notesText}`
+      );
+      const d = getActiveData(); d.studyGuide = answered; saveActiveData(d);
+      renderStudyGuide(answered); switchClassTab(3);
+    }
+
+  } catch (e) {
+    const msg = e.message || 'Unknown error';
+    setError(msg);
+    console.error('Generate error:', e);
+  }
+
+  setLoading(false);
+  document.getElementById('btn-fc').disabled = false;
+  document.getElementById('btn-quiz').disabled = false;
+  document.getElementById('btn-sg').disabled = false;
+}
+
+// ══════════════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════════════
+function setLoading(on, msg) {
+  document.getElementById('spinner').style.display = on ? 'flex' : 'none';
+  if (msg) document.getElementById('spinner-msg').textContent = msg;
+  document.querySelectorAll('.class-tab-content').forEach(el => { el.style.opacity = on ? '0.3' : ''; });
+}
+function setError(msg) {
+  const b = document.getElementById('error-banner');
+  b.style.display = msg ? 'block' : 'none';
+  b.innerHTML = msg ? '⚠️ ' + msg : '';
+}
+
+// ══════════════════════════════════════════════════════
+// FLASHCARDS
+// ══════════════════════════════════════════════════════
+function renderFlashcards() {
+  const c = document.getElementById('fc-container');
+  if (!flashcards.length) {
+    c.innerHTML = `<div class="empty"><div class="empty-icon">🃏</div><p>No flashcards yet.<br/>Go to <strong>📥 Notes</strong> and click <strong>Generate Flashcards</strong>.</p></div>`;
+    return;
+  }
+  fcFlipped = false;
+  const card = flashcards[currentFC];
+  c.innerHTML = `
+    <p class="fc-meta">Card ${currentFC+1} of ${flashcards.length}</p>
+    <div class="fc-scene" onclick="flipCard()">
+      <div class="fc-inner" id="fc-inner">
+        <div class="fc-face fc-front">
+          ${card.topic ? `<div class="fc-topic">${escHtml(card.topic)}</div>` : ''}
+          <div class="fc-label">Question</div>
+          <div class="fc-text">${escHtml(card.front)}</div>
+          <div class="fc-hint">👆 Tap to reveal answer</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-label">Answer</div>
+          <div class="fc-text fc-back-text">${escHtml(card.back)}</div>
+        </div>
+      </div>
+    </div>
+    <p class="fc-status" id="fc-status">❓ Showing question</p>
+    <div class="fc-nav">
+      <button class="btn btn-outline" onclick="fcNav(-1)" ${currentFC===0?'disabled':''}>← Prev</button>
+      <button class="btn btn-outline" onclick="fcShuffle()">🔀 Shuffle</button>
+      <button class="btn btn-outline" onclick="fcNav(1)" ${currentFC===flashcards.length-1?'disabled':''}>Next →</button>
+    </div>
+    <div class="banner banner-blue" style="margin-top:.9rem;text-align:center">📦 ${flashcards.length} cards saved for this class</div>`;
+}
+function flipCard() {
+  const inner = document.getElementById('fc-inner');
+  if (!inner) return;
+  fcFlipped = !fcFlipped;
+  inner.classList.toggle('flipped', fcFlipped);
+  document.getElementById('fc-status').textContent = fcFlipped ? '✅ Showing answer' : '❓ Showing question';
+}
+function fcNav(dir) { currentFC = Math.max(0, Math.min(flashcards.length-1, currentFC+dir)); renderFlashcards(); }
+function fcShuffle() { currentFC = Math.floor(Math.random()*flashcards.length); renderFlashcards(); }
+
+// ══════════════════════════════════════════════════════
+// QUIZ
+// ══════════════════════════════════════════════════════
+function renderQuiz() {
+  const c = document.getElementById('quiz-container');
+  if (!quizItems.length) {
+    c.innerHTML = `<div class="empty"><div class="empty-icon">🧠</div><p>No quiz yet.<br/>Go to <strong>📥 Notes</strong> and click <strong>Generate Quiz</strong>.</p></div>`;
+    return;
+  }
+  if (quizState.current >= quizItems.length) { renderQuizResult(); return; }
+  const q = quizItems[quizState.current];
+  const pct = (quizState.current / quizItems.length) * 100;
+  const letters = ['A','B','C','D'];
+  c.innerHTML = `
+    <div class="quiz-meta">
+      <span>Question ${quizState.current+1} of ${quizItems.length}</span>
+      <span class="quiz-score-display">Score: ${quizState.score}</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="card">
+      ${q.topic ? `<div style="font-size:.72rem;color:var(--s400);margin-bottom:.5rem;font-weight:600">📌 ${escHtml(q.topic)}</div>` : ''}
+      <p class="quiz-q">${escHtml(q.question)}</p>
+      ${q.options.map((opt, i) =>
+        `<button class="option-btn" id="opt-${i}" onclick="answerQuiz(${i})"><span class="letter">${letters[i]}.</span>${escHtml(opt)}</button>`
+      ).join('')}
+    </div>`;
+}
+
+function answerQuiz(selected) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+  const q = quizItems[quizState.current];
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  document.getElementById(`opt-${q.answer}`).classList.add('correct');
+  if (selected === q.answer) {
+    quizState.score++;
+  } else {
+    document.getElementById(`opt-${selected}`).classList.add('wrong');
+    quizState.wrong.push(q.question);
+    const topic = q.topic || 'General';
+    const d = getActiveData();
+    d.weakTopics = d.weakTopics || {};
+    d.weakTopics[topic] = (d.weakTopics[topic] || 0) + 1;
+    saveActiveData(d);
+  }
+  setTimeout(() => {
+    quizState.current++; quizState.answered = false;
+    if (quizState.current >= quizItems.length) {
+      const pct = Math.round((quizState.score / quizItems.length) * 100);
+      const d = getActiveData();
+      d.scores = d.scores || [];
+      d.scores.push({ score: quizState.score, total: quizItems.length, pct, date: new Date().toLocaleDateString() });
+      saveActiveData(d);
+      updateHeroStats();
+      renderQuizResult();
+    } else renderQuiz();
+  }, 900);
+}
+
+function renderQuizResult() {
+  const d = getActiveData();
+  const scores = d.scores || [];
+  const last = scores[scores.length - 1];
+  const pct = last ? last.pct : 0;
+  const emoji = pct >= 80 ? '🎉' : pct >= 50 ? '📖' : '💪';
+  const barColor = pct >= 80 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
+  const weakTopics = d.weakTopics || {};
+  const topWeak = Object.entries(weakTopics).sort((a,b)=>b[1]-a[1])[0];
+  const wrongHtml = quizState.wrong.length
+    ? `<div class="banner banner-orange" style="margin-bottom:1.1rem;text-align:left"><strong>❌ Missed (saved to Weak Topics):</strong><br/>${quizState.wrong.map(q=>`• ${escHtml(q)}`).join('<br/>')}</div>` : '';
+  const tipHtml = topWeak
+    ? `<div class="banner banner-violet" style="margin-bottom:1.1rem">💡 Focus on <strong>${escHtml(topWeak[0])}</strong> — your weakest topic in this class.</div>` : '';
+  document.getElementById('quiz-container').innerHTML = `
+    <div class="result-wrap">
+      <div class="result-emoji">${emoji}</div>
+      <div class="result-title">Quiz Complete!</div>
+      <p class="result-sub">You scored <strong>${last.score}/${last.total}</strong> (${pct}%)</p>
+      <div class="result-bar-wrap"><div class="result-bar" style="width:${pct}%;background:${barColor}"></div></div>
+      ${wrongHtml}${tipHtml}
+      <button class="btn btn-primary" onclick="retryQuiz()">🔄 Retry Quiz</button>
+    </div>`;
+}
+
+function retryQuiz() {
+  quizState = { current: 0, score: 0, wrong: [], answered: false };
+  renderQuiz();
+}
+
+// ══════════════════════════════════════════════════════
+// STUDY GUIDE
+// ══════════════════════════════════════════════════════
+function renderStudyGuide(text) {
+  const container = document.getElementById('sg-container');
+  if (!text) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📝</div><p>No study guide yet.<br/>Upload a study guide with questions, then click <strong>Answer Study Guide</strong>.</p></div>';
+    return;
+  }
+
+  // Convert the plain text to nice HTML — bold Q: lines, indent A: lines
+  const lines = text.split('\n');
+  let html = '';
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) { html += '<div style="margin:.3rem 0"></div>'; continue; }
+    if (/^(q\d*[.:)]|question\s*\d*[.:])/i.test(trimmed)) {
+      html += `<div class="sg-question">${escHtml(trimmed)}</div>`;
+    } else if (/^(a\d*[.:)]|answer[.:])/i.test(trimmed)) {
+      html += `<div class="sg-answer">${escHtml(trimmed)}</div>`;
+    } else if (/^#+\s/.test(trimmed) || /^\d+\./.test(trimmed)) {
+      html += `<div class="sg-heading">${escHtml(trimmed)}</div>`;
+    } else {
+      html += `<div class="sg-line">${escHtml(trimmed)}</div>`;
+    }
+  }
+
+  container.innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1.2rem">
+        <h2 style="margin:0">📝 Completed Study Guide</h2>
+        <div style="display:flex;gap:.6rem">
+          <button class="btn btn-primary" onclick="downloadStudyGuide()" style="font-size:.82rem;padding:.45rem 1rem">⬇️ Download .txt</button>
+          <button class="btn btn-outline" onclick="copyStudyGuide()" style="font-size:.82rem;padding:.45rem 1rem">📋 Copy All</button>
+        </div>
+      </div>
+      <div class="sg-body">${html}</div>
+    </div>`;
+}
+
+function downloadStudyGuide() {
+  const d = getActiveData();
+  if (!d.studyGuide) return;
+  const cls = getActiveClass();
+  const blob = new Blob([d.studyGuide], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (cls.name || 'study-guide').replace(/[^a-z0-9]/gi, '_') + '_completed.txt';
+  a.click();
+}
+
+function copyStudyGuide() {
+  const d = getActiveData();
+  if (!d.studyGuide) return;
+  navigator.clipboard.writeText(d.studyGuide).then(() => {
+    const btn = document.querySelector('[onclick="copyStudyGuide()"]');
+    if (btn) { btn.textContent = '✅ Copied!'; setTimeout(() => btn.textContent = '📋 Copy All', 2000); }
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// PROGRESS
+// ══════════════════════════════════════════════════════
+function renderProgress() {
+  const d = getActiveData();
+  const scores = d.scores || [];
+  const flashcardCount = (d.flashcards || []).length;
+  const weakTopics = d.weakTopics || {};
+  const avg = scores.length ? Math.round(scores.reduce((a,b)=>a+b.pct,0)/scores.length) : 0;
+  const sortedWeak = Object.entries(weakTopics).sort((a,b)=>b[1]-a[1]);
+  const allTopics = [...new Set([...(d.flashcards||[]).map(f=>f.topic), ...(d.quizItems||[]).map(q=>q.topic)].filter(Boolean))];
+
+  const c = document.getElementById('progress-container');
+  c.innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-icon">🃏</div><div class="stat-value" style="color:var(--indigo)">${flashcardCount}</div><div class="stat-label">Flashcards</div></div>
+      <div class="stat-card"><div class="stat-icon">📝</div><div class="stat-value" style="color:var(--green)">${scores.length}</div><div class="stat-label">Quizzes</div></div>
+      <div class="stat-card"><div class="stat-icon">🎯</div><div class="stat-value" style="color:var(--amber)">${avg}%</div><div class="stat-label">Avg Score</div></div>
+    </div>
+
+    ${scores.length ? `<div class="card"><h2 style="margin-bottom:.9rem">📈 Quiz History</h2>
+      ${scores.slice(-6).reverse().map((s,i) => {
+        const bc = s.pct>=80?'#10b981':s.pct>=50?'#f59e0b':'#ef4444';
+        const tc = s.pct>=80?'#059669':s.pct>=50?'#d97706':'#dc2626';
+        return `<div class="history-row"><span class="history-label" style="font-size:.7rem">${s.date||('Quiz '+(scores.length-i))}</span><div class="history-bar-wrap"><div class="history-bar" style="width:${s.pct}%;background:${bc}"></div></div><span class="history-pct" style="color:${tc}">${s.pct}%</span></div>`;
+      }).join('')}
+    </div>` : ''}
+
+    <div class="card"><h2 style="margin-bottom:.75rem">🎯 Weak Topics</h2>
+      ${sortedWeak.length === 0
+        ? `<p style="color:var(--s400);font-size:.85rem">No weak topics yet — take a quiz to find out where to focus!</p>`
+        : sortedWeak.map(([topic,misses]) =>
+            `<div class="weak-row"><span class="weak-topic">📌 ${escHtml(topic)}</span><span class="weak-badge">${misses} miss${misses!==1?'es':''}</span></div>`
+          ).join('')}
+    </div>
+
+    ${allTopics.length ? `<div class="card"><h2 style="margin-bottom:.65rem">🗂️ Topics Covered</h2>
+      <div class="topics-list">
+        ${allTopics.map(t => `<span class="topic-chip ${weakTopics[t]?'weak':''}">${escHtml(t)}</span>`).join('')}
+      </div></div>` : ''}
+
+    ${sortedWeak.length ? `<div class="banner banner-violet">💡 <strong>Study tip:</strong> Revisit <strong>${escHtml(sortedWeak[0][0])}</strong> — most missed topic in this class.</div>` : ''}
+
+    <div class="card" style="margin-top:1rem">
+      <h2 style="margin-bottom:.5rem">🗑️ Reset This Class</h2>
+      <p class="sub">Clear all flashcards, quiz history, and weak topic data for this class.</p>
+      <button class="btn btn-outline" style="color:var(--red);border-color:#fecaca" onclick="resetClassData()">Reset All Progress</button>
+    </div>`;
+}
+
+function resetClassData() {
+  if (!confirm('Reset all study data for this class? Flashcards, quiz history and weak topics will be deleted.')) return;
+  const d = getActiveData();
+  d.flashcards = []; d.quizItems = []; d.scores = []; d.weakTopics = {};
+  // Keep syllabus
+  saveActiveData(d);
+  flashcards = []; quizItems = [];
+  quizState = { current: 0, score: 0, wrong: [], answered: false };
+  currentFC = 0;
+  updateHeroStats();
+  renderFlashcards(); renderQuiz(); renderProgress();
+}
+
+// ══════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+renderDashboard();
+</script>
+</body>
+</html>
